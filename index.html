@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Harmonic Hustle - Piano Learner</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --text-color: #e0e0e0;
+            --primary-color: #7c4dff;
+            --correct-color: #00e676;
+            --wrong-color: #ff3d00;
+            --white-key: #ffffff;
+            --white-key-pressed: #e0e0e0;
+            --black-key: #212121;
+            --black-key-pressed: #000000;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+        }
+
+        p.subtitle {
+            color: #aaa;
+            font-size: 1rem;
+            margin-bottom: 15px;
+        }
+
+        .dashboard {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .timer-warning {
+            color: var(--wrong-color);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        #target-display {
+            font-size: 3.5rem;
+            font-weight: 800;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(124, 77, 255, 0.5);
+            transition: color 0.2s ease;
+            text-align: center;
+        }
+
+        .piano-container {
+            width: 100%;
+            max-width: 800px;
+            position: relative;
+            margin-bottom: 40px;
+        }
+
+        ul.piano {
+            display: flex;
+            list-style: none;
+            height: 40vh; /* Responsive height */
+            min-height: 200px;
+            position: relative;
+            background: #000;
+            border-radius: 8px;
+            padding: 4px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .key {
+            cursor: pointer;
+            transition: background 0.1s;
+            user-select: none;
+        }
+
+        /* 8 White Keys (C4 to C5) -> 100% / 8 = 12.5% width each */
+        .key.white {
+            flex: 1 1 12.5%;
+            background: var(--white-key);
+            border: 1px solid #ccc;
+            border-radius: 0 0 6px 6px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .key.white:active, .key.white.active {
+            background: var(--white-key-pressed);
+            box-shadow: inset 0 0 10px #777;
+        }
+
+        /* 5 Black Keys -> positioned absolutely on the seams */
+        .key.black {
+            position: absolute;
+            top: 4px; /* account for container padding */
+            width: 8%; /* visually pleasing width */
+            height: 60%;
+            background: var(--black-key);
+            border-radius: 0 0 4px 4px;
+            z-index: 2;
+            transform: translateX(-50%);
+            box-shadow: inset 0 -5px 10px rgba(255,255,255,0.1);
+        }
+
+        .key.black:active, .key.black.active {
+            background: var(--black-key-pressed);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.8);
+        }
+
+        /* Visual feedback states */
+        .key.white.correct { background: var(--correct-color) !important; }
+        .key.black.correct { background: var(--correct-color) !important; }
+        .key.white.wrong { background: var(--wrong-color) !important; }
+        .key.black.wrong { background: var(--wrong-color) !important; }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(124, 77, 255, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(124, 77, 255, 0.6);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 12px;
+            width: 100%;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .instructions h3 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Harmonic Hustle</h1>
+        <p class="subtitle">Train your brain, train your fingers.</p>
+        <div class="dashboard">
+            <div>Time: <span id="time">30</span>s</div>
+            <div>Score: <span id="score">0</span></div>
+            <div>High Score: <span id="high-score">0</span></div>
+        </div>
+    </header>
+
+    <div id="target-display">Ready?</div>
+
+    <div class="piano-container">
+        <ul class="piano">
+            <li class="key white" data-note="C4" data-name="C"></li>
+            <li class="key black" data-note="C#4" style="left: 12.5%;"></li>
+            <li class="key white" data-note="D4" data-name="D"></li>
+            <li class="key black" data-note="D#4" style="left: 25%;"></li>
+            <li class="key white" data-note="E4" data-name="E"></li>
+            
+            <li class="key white" data-note="F4" data-name="F"></li>
+            <li class="key black" data-note="F#4" style="left: 50%;"></li>
+            <li class="key white" data-note="G4" data-name="G"></li>
+            <li class="key black" data-note="G#4" style="left: 62.5%;"></li>
+            <li class="key white" data-note="A4" data-name="A"></li>
+            <li class="key black" data-note="A#4" style="left: 75%;"></li>
+            <li class="key white" data-note="B4" data-name="B"></li>
+            
+            <li class="key white" data-note="C5" data-name="High C"></li>
+        </ul>
+    </div>
+
+    <div class="controls">
+        <button id="start-btn">Start Game</button>
+        
+        <div class="instructions">
+            <h3>How to Play:</h3>
+            <p>1. Click <strong>Start Game</strong> to begin the 30-second timer.</p>
+            <p>2. A musical note (e.g., C, D, E) will appear in the center.</p>
+            <p>3. Tap the corresponding white key on the piano as fast as you can.</p>
+            <p>4. <strong>+10 points</strong> for correct keys, <strong>-5 points</strong> for mistakes!</p>
+        </div>
+    </div>
+
+    <script>
+        // --- Audio Synthesis Setup ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        const noteFrequencies = {
+            'C4': 261.63, 'C#4': 277.18, 'D4': 293.66, 'D#4': 311.13,
+            'E4': 329.63, 'F4': 349.23, 'F#4': 369.99, 'G4': 392.00,
+            'G#4': 415.30, 'A4': 440.00, 'A#4': 466.16, 'B4': 493.88,
+            'C5': 523.25
+        };
+
+        function playSound(note) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.type = 'triangle'; 
+            oscillator.frequency.setValueAtTime(noteFrequencies[note], audioCtx.currentTime);
+            
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.8, audioCtx.currentTime + 0.02); 
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5); 
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 1.5);
+        }
+
+        // --- Game Logic ---
+        let isPlaying = false;
+        let score = 0;
+        let highScore = 0;
+        let currentTarget = null;
+        let timeLeft = 60;
+        let timerInterval;
+        
+        const scoreDisplay = document.getElementById('score');
+        const highScoreDisplay = document.getElementById('high-score');
+        const timeDisplay = document.getElementById('time');
+        const targetDisplay = document.getElementById('target-display');
+        const startBtn = document.getElementById('start-btn');
+        const keys = document.querySelectorAll('.key');
+        
+        const targetableNotes = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'High C'];
+
+        function setNextNote() {
+            let newNote;
+            do {
+                newNote = targetableNotes[Math.floor(Math.random() * targetableNotes.length)];
+            } while (newNote === currentTarget);
+            
+            currentTarget = newNote;
+            targetDisplay.textContent = `Find: ${currentTarget}`;
+            targetDisplay.style.color = '#fff';
+            targetDisplay.style.textShadow = '0 0 20px rgba(124, 77, 255, 0.5)';
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearInterval(timerInterval);
+            targetDisplay.textContent = "Time's Up!";
+            targetDisplay.style.color = 'var(--wrong-color)';
+            targetDisplay.style.textShadow = '0 0 20px rgba(255, 61, 0, 0.5)';
+            startBtn.textContent = "Play Again";
+            timeDisplay.classList.remove('timer-warning');
+        }
+
+        function handleKeyPress(keyElement) {
+            const noteData = keyElement.getAttribute('data-note');
+            const noteName = keyElement.getAttribute('data-name');
+            
+            // Always play sound
+            playSound(noteData);
+            
+            keyElement.classList.add('active');
+            setTimeout(() => keyElement.classList.remove('active'), 150);
+
+            if (isPlaying) {
+                if (noteName === currentTarget) {
+                    // Correct
+                    score += 10;
+                    scoreDisplay.textContent = score;
+                    if(score > highScore) {
+                        highScore = score;
+                        highScoreDisplay.textContent = highScore;
+                    }
+                    
+                    targetDisplay.style.color = 'var(--correct-color)';
+                    keyElement.classList.add('correct');
+                    setTimeout(() => keyElement.classList.remove('correct'), 300);
+                    
+                    setNextNote();
+                } else {
+                    // Wrong
+                    score = Math.max(0, score - 5);
+                    scoreDisplay.textContent = score;
+                    
+                    targetDisplay.style.color = 'var(--wrong-color)';
+                    keyElement.classList.add('wrong');
+                    setTimeout(() => keyElement.classList.remove('wrong'), 300);
+                }
+            }
+        }
+
+        // --- Event Listeners ---
+        startBtn.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            // Reset game state
+            clearInterval(timerInterval);
+            isPlaying = true;
+            score = 0;
+            timeLeft = 30;
+            
+            // Update UI
+            scoreDisplay.textContent = score;
+            timeDisplay.textContent = timeLeft;
+            timeDisplay.classList.remove('timer-warning');
+            startBtn.textContent = "Restart Game";
+            
+            setNextNote();
+
+            // Start Timer
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timeDisplay.textContent = timeLeft;
+                
+                // Add a visual pulse when time is running low
+                if (timeLeft <= 5) {
+                    timeDisplay.classList.add('timer-warning');
+                }
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        });
+
+        keys.forEach(key => {
+            key.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return; 
+                handleKeyPress(key);
+            });
+            
+            key.addEventListener('touchstart', (e) => {
+                e.preventDefault(); 
+                handleKeyPress(key);
+            }, { passive: false });
+        });
+
+        const keyboardMap = {
+            'a': 'C4', 's': 'D4', 'd': 'E4', 'f': 'F4', 
+            'g': 'G4', 'h': 'A4', 'j': 'B4', 'k': 'C5'
+        };
+
+        window.addEventListener('keydown', (e) => {
+            const note = keyboardMap[e.key.toLowerCase()];
+            if (note) {
+                const keyElement = document.querySelector(`.key[data-note="${note}"]`);
+                if (keyElement && !e.repeat) {
+                    handleKeyPress(keyElement);
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
